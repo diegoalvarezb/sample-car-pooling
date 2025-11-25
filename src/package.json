@@ -1,0 +1,9 @@
+{
+  "name": "car-pooling-challenge",
+  "version": "1.0.0",
+  "description": "Car Pooling Challenge",
+  "private": true,
+  "devDependencies": {
+    "chokidar": "^3.6.0"
+  }
+}

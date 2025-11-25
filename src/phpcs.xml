@@ -1,0 +1,32 @@
+<?xml version="1.0"?>
+<ruleset xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" name="PHP_CodeSniffer" xsi:noNamespaceSchemaLocation="phpcs.xsd">
+    <description>"Cabify: Car Pooling Service Challenge" Coding Standard for PHPCS.</description>
+
+    <!-- Files -->
+    <file>app</file>
+    <file>bootstrap</file>
+    <file>config</file>
+    <file>tests</file>
+
+    <!-- Exclude patterns -->
+    <exclude-pattern>./bootstrap/cache/*</exclude-pattern>
+    <exclude-pattern>./bootstrap/autoload.php</exclude-pattern>
+
+    <!-- Standard applied -->
+    <rule ref="PSR12"></rule>
+
+    <!-- Exclude rules for private variables -->
+    <rule ref="Squiz.NamingConventions.ValidVariableName.PrivateNoUnderscore">
+        <exclude-pattern>*</exclude-pattern>
+    </rule>
+
+    <!-- Global customizations -->
+    <rule ref="Squiz.NamingConventions.ValidVariableName">
+        <exclude name="Squiz.NamingConventions.ValidVariableName.MemberNotCamelCaps" />
+    </rule>
+
+    <!-- Exclude rules for "./tests/*" -->
+    <rule ref="PSR1.Methods.CamelCapsMethodName">
+        <exclude-pattern>./tests/*</exclude-pattern>
+    </rule>
+</ruleset>
