@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Repositories\Contracts\GroupRepositoryInterface;
+use Illuminate\Support\Facades\Log;
 
 class GroupService
 {
@@ -56,8 +57,10 @@ class GroupService
      */
     public function selectGroupsToAllocate(int $seats): array
     {
+        $startTime = microtime(true);
         $result = [];
         $groups = $this->groupRepository->getQueue();
+        $queueSize = count($groups);
 
         reset($groups);
         $pendingSeats = $seats;
@@ -75,6 +78,19 @@ class GroupService
             }
 
             next($groups);
+        }
+
+        $duration = round((microtime(true) - $startTime) * 1000, 2);
+
+        if (count($result) > 0) {
+            Log::debug('Groups selected for allocation', [
+                'available_seats' => $seats,
+                'selected_groups_count' => count($result),
+                'queue_size' => $queueSize,
+                'total_people_allocated' => array_sum($result),
+                'remaining_seats' => $pendingSeats,
+                'duration_ms' => $duration,
+            ]);
         }
 
         return $result;

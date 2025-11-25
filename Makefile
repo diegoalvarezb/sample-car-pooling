@@ -13,7 +13,7 @@ PORT := 9091
 
 .EXPORT_ALL_VARIABLES:
 
-.PHONY: help debug dev logs stop build run clean
+.PHONY: help debug ssh dev logs stop build run clean test
 
 
 
@@ -62,6 +62,18 @@ stop:	### Stop development server
 	@docker stop $(CONTAINER) 2>/dev/null || true
 	@docker rm $(CONTAINER) 2>/dev/null || true
 	@echo "🛑 Server stopped"
+
+test:	### Run test suite
+	@echo "🧪 Running tests..."
+	@if docker ps -a --format '{{.Names}}' | grep -q "^$(CONTAINER)$$"; then \
+		docker exec $(CONTAINER) php artisan test; \
+	else \
+		echo "⚠️  Container not running. Building test container..."; \
+		docker build --target dev -t $(IMAGE):dev .; \
+		docker run --rm \
+			-v $$(pwd)/src:/var/www/html \
+			$(IMAGE):dev php artisan test; \
+	fi
 
 
 
