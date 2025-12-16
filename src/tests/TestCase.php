@@ -58,14 +58,20 @@ abstract class TestCase extends BaseTestCase
      */
     protected function generateCars(int $count = 10, array $additionalCars = []): void
     {
-        $cars = $additionalCars;
+        $carsData = $additionalCars;
 
         for ($i = 1; $i <= $count; $i++) {
-            $cars[] = [
+            $carsData[] = [
                 'id' => $i,
                 'seats' => fake()->numberBetween(1, 6),
             ];
         }
+
+        // Convert to domain models
+        $cars = array_map(
+            fn($carData) => \App\Domain\Car::create($carData['id'], $carData['seats']),
+            $carsData
+        );
 
         app(CarRepositoryInterface::class)->replace($cars);
     }
@@ -79,21 +85,23 @@ abstract class TestCase extends BaseTestCase
     {
         $groupRepository = app(GroupRepositoryInterface::class);
 
-        foreach ($additionalGroups as $group) {
-            $groupRepository->save($group['id'], $group['people']);
+        foreach ($additionalGroups as $groupData) {
+            $group = new \App\Domain\Group($groupData['id'], $groupData['people']);
+            $groupRepository->save($group);
 
             if ($enqueue) {
-                $groupRepository->enqueue($group['id'], $group['people']);
+                $groupRepository->addToWaitingQueue($group);
             }
         }
 
         for ($i = 1; $i <= $count; $i++) {
             $people = fake()->numberBetween(1, 6);
+            $group = new \App\Domain\Group($i, $people);
 
-            $groupRepository->save($i, $people);
+            $groupRepository->save($group);
 
             if ($enqueue) {
-                $groupRepository->enqueue($i, $people);
+                $groupRepository->addToWaitingQueue($group);
             }
         }
     }

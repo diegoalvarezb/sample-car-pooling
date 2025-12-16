@@ -2,20 +2,24 @@
 
 namespace App\Repositories\Contracts;
 
+use App\Domain\Group;
+
 interface GroupRepositoryInterface
 {
     /**
-     * Get the number of people of a group.
+     * Get a group by its ID.
      */
-    public function getPeople(int $groupId): ?int;
+    public function get(int $groupId): ?Group;
 
     /**
-     * Save the number of people of a group.
+     * Save a group.
      */
-    public function save(int $groupId, int $people): void;
+    public function save(Group $group): void;
 
     /**
      * Replace the list of groups.
+     *
+     * @param Group[] $groups
      */
     public function replace(array $groups): void;
 
@@ -25,29 +29,33 @@ interface GroupRepositoryInterface
     public function remove(int $groupId): void;
 
     /**
-     * Get the queue of groups.
+     * Get the queue of waiting groups.
+     *
+     * @return Group[]
      */
-    public function getQueue(): array;
+    public function getWaitingQueue(): array;
 
     /**
-     * Check if there are groups for allocation.
+     * Check if there are groups in the waiting queue that can fit in the given seats.
      */
     public function areThereGroupsForAllocation(int $seats): bool;
 
     /**
-     * Replace the queue of groups.
+     * Replace the waiting queue of groups.
+     *
+     * @param Group[] $groups
      */
-    public function replaceQueue(array $groups): void;
+    public function replaceWaitingQueue(array $groups): void;
 
     /**
-     * Enqueue a group.
+     * Add a group to the waiting queue.
      */
-    public function enqueue(int $groupId, int $people): void;
+    public function addToWaitingQueue(Group $group): void;
 
     /**
-     * Dequeue a group.
+     * Remove a group from the waiting queue.
      */
-    public function dequeue(int $groupId): void;
+    public function removeFromWaitingQueue(int $groupId): void;
 
     /**
      * Flush the application state related to groups.

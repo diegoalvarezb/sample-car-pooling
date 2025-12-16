@@ -2,6 +2,7 @@
 
 namespace App\Repositories;
 
+use App\Domain\Group;
 use App\Core\Storage\TableFactory;
 use App\Core\Storage\TableInterface;
 use App\Repositories\Contracts\GroupRepositoryInterface;
@@ -33,33 +34,33 @@ class InMemoryGroupRepository implements GroupRepositoryInterface
     }
 
     /**
-     * Get the number of people of a group.
+     * Get a group by its ID.
      */
-    public function getPeople(int $groupId): ?int
+    public function get(int $groupId): ?Group
     {
         $table = $this->getGroupsTable();
-        $group = $table->get($groupId);
+        $groupData = $table->get($groupId);
 
-        return $group['people'] ?? null;
+        if ($groupData === null) {
+            return null;
+        }
+
+        return Group::fromArray($groupData);
     }
 
     /**
-     * Save the number of people of a group.
+     * Save a group.
      */
-    public function save(int $groupId, int $people): void
+    public function save(Group $group): void
     {
         $table = $this->getGroupsTable();
-
-        $table->set($groupId, [
-            'id' => $groupId,
-            'people' => $people,
-        ]);
+        $table->set($group->id, $group->toArray());
     }
 
     /**
      * Replace the list of groups.
      *
-     * @param array<int, array{id:int, people:int}> $groups
+     * @param Group[] $groups
      */
     public function replace(array $groups): void
     {
@@ -72,13 +73,7 @@ class InMemoryGroupRepository implements GroupRepositoryInterface
 
         // Insert new groups
         foreach ($groups as $group) {
-            $id = $group['id'];
-            $people = $group['people'];
-
-            $table->set($id, [
-                'id' => $id,
-                'people' => $people,
-            ]);
+            $table->set($group->id, $group->toArray());
         }
     }
 
@@ -88,29 +83,30 @@ class InMemoryGroupRepository implements GroupRepositoryInterface
     public function remove(int $groupId): void
     {
         $groupsTable = $this->getGroupsTable();
-        $queueTable = $this->getWaitingQueueTable();
 
-        $group = $groupsTable->get($groupId);
-        $people = $group['people'] ?? null;
+        $group = $this->get($groupId);
 
-        $groupsTable->del($groupId);
-        $queueTable->del($groupId);
-
-        if ($people !== null) {
-            $this->decrementPeopleCounter($people);
+        if ($group) {
+            $groupsTable->del($groupId);
+            $this->removeFromWaitingQueue($groupId);
         }
     }
 
     /**
-     * Get the queue of groups.
+     * Get the queue of waiting groups.
+     *
+     * @return Group[]
      */
-    public function getQueue(): array
+    public function getWaitingQueue(): array
     {
         $table = $this->getWaitingQueueTable();
         $queue = [];
 
         foreach ($table as $key => $value) {
-            $queue[$value['group_id']] = $value['people'];
+            $queue[] = Group::fromArray([
+                'id' => $value['group_id'],
+                'people' => $value['people'],
+            ]);
         }
 
         return $queue;
@@ -135,11 +131,11 @@ class InMemoryGroupRepository implements GroupRepositoryInterface
     }
 
     /**
-     * Replace the queue of groups.
+     * Replace the waiting queue of groups.
      *
-     * @param array<int, array{id:int, people:int}> $groups
+     * @param Group[] $groups
      */
-    public function replaceQueue(array $groups): void
+    public function replaceWaitingQueue(array $groups): void
     {
         $queueTable = $this->getWaitingQueueTable();
         $counterTable = $this->getPeopleCounterTable();
@@ -154,56 +150,53 @@ class InMemoryGroupRepository implements GroupRepositoryInterface
 
         // Insert new data
         foreach ($groups as $group) {
-            $groupId = $group['id'];
-            $people = $group['people'];
-
-            $queueTable->set($groupId, [
-                'group_id' => $groupId,
-                'people' => $people,
+            $queueTable->set($group->id, [
+                'group_id' => $group->id,
+                'people' => $group->people,
             ]);
 
             // Update counter
-            $counter = $counterTable->get($people);
+            $counter = $counterTable->get($group->people);
             $count = $counter['count'] ?? 0;
 
-            $counterTable->set($people, [
-                'people' => $people,
+            $counterTable->set($group->people, [
+                'people' => $group->people,
                 'count' => $count + 1,
             ]);
         }
     }
 
     /**
-     * Enqueue a group.
+     * Add a group to the waiting queue.
      */
-    public function enqueue(int $groupId, int $people): void
+    public function addToWaitingQueue(Group $group): void
     {
         $queueTable = $this->getWaitingQueueTable();
         $counterTable = $this->getPeopleCounterTable();
 
-        $queueTable->set($groupId, [
-            'group_id' => $groupId,
-            'people' => $people,
+        $queueTable->set($group->id, [
+            'group_id' => $group->id,
+            'people' => $group->people,
         ]);
 
         // Update counter
-        $counter = $counterTable->get($people);
+        $counter = $counterTable->get($group->people);
         $count = $counter['count'] ?? 0;
 
-        $counterTable->set($people, [
-            'people' => $people,
+        $counterTable->set($group->people, [
+            'people' => $group->people,
             'count' => $count + 1,
         ]);
     }
 
     /**
-     * Dequeue a group.
+     * Remove a group from the waiting queue.
      */
-    public function dequeue(int $groupId): void
+    public function removeFromWaitingQueue(int $groupId): void
     {
         $queueTable = $this->getWaitingQueueTable();
-        $group = $queueTable->get($groupId);
-        $people = $group['people'] ?? null;
+        $groupData = $queueTable->get($groupId);
+        $people = $groupData['people'] ?? null;
 
         $queueTable->del($groupId);
 

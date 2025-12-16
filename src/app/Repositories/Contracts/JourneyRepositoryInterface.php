@@ -2,20 +2,22 @@
 
 namespace App\Repositories\Contracts;
 
+use App\Domain\Journey;
+
 interface JourneyRepositoryInterface
 {
     /**
-     * Get the car associated to a group.
+     * Get a journey by group ID.
      */
-    public function getCar(int $groupId): ?int;
+    public function get(int $groupId): ?Journey;
 
     /**
-     * Save the car associated to a group.
+     * Save a journey.
      */
-    public function save(int $groupId, int $carId): void;
+    public function save(Journey $journey): void;
 
     /**
-     * Remove the car associated to a group.
+     * Remove a journey by group ID.
      */
     public function remove(int $groupId): void;
 

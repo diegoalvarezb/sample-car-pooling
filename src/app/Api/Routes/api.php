@@ -1,7 +1,7 @@
 <?php
 
 use App\Api\Controllers\CarsController;
-use App\Api\Controllers\GroupsController;
+use App\Api\Controllers\JourneysController;
 use App\Api\Controllers\StatusController;
 use Illuminate\Support\Facades\Route;
 
@@ -20,10 +20,10 @@ Route::get('/status', [StatusController::class, 'status']);
 
 Route::middleware(['request.json'])->group(function () {
     Route::put('/cars', [CarsController::class, 'updateCars']);
-    Route::post('/journey', [GroupsController::class, 'requestJourney']);
+    Route::post('/journey', [JourneysController::class, 'requestJourney']);
 });
 
 Route::middleware(['request.form'])->group(function () {
-    Route::post('/dropoff', [GroupsController::class, 'requestDropoff']);
-    Route::post('/locate', [GroupsController::class, 'locate']);
+    Route::post('/dropoff', [JourneysController::class, 'requestDropoff']);
+    Route::post('/locate', [JourneysController::class, 'locate']);
 });

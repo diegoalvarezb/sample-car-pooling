@@ -47,8 +47,14 @@ class PostJourneyTest extends TestCase
         $response = $this->withHeaders($this->jsonHeaders())->postJson('/journey', $group);
 
         $response->assertOk();
-        $this->assertSame($group['people'], $this->groups->getPeople($group['id']));
-        $this->assertSame($group['people'], $this->groups->getQueue()[$group['id']] ?? null);
+        
+        $savedGroup = $this->groups->get($group['id']);
+        $this->assertNotNull($savedGroup);
+        $this->assertSame($group['people'], $savedGroup->people);
+        
+        $waitingQueue = $this->groups->getWaitingQueue();
+        $groupInQueue = array_filter($waitingQueue, fn($g) => $g->id === $group['id']);
+        $this->assertNotEmpty($groupInQueue);
     }
 
     /**
@@ -69,11 +75,12 @@ class PostJourneyTest extends TestCase
 
         $response->assertOk();
 
-        $queue = $this->groups->getQueue();
+        $queue = $this->groups->getWaitingQueue();
 
         $this->assertCount(5, $queue);
 
-        $counter = array_count_values($queue);
+        $peopleCounts = array_map(fn($g) => $g->people, $queue);
+        $counter = array_count_values($peopleCounts);
 
         $this->assertSame(1, $counter[5] ?? 0);
         $this->assertSame(3, $counter[4] ?? 0);
@@ -97,10 +104,11 @@ class PostJourneyTest extends TestCase
         $response = $this->withHeaders($this->jsonHeaders())->postJson('/journey', $group);
 
         $response->assertOk();
-        $this->assertSame(3, $this->journeys->getCar($group['id']));
-
-        $availability = $this->cars->getAvailabilityMap();
-        $this->assertSame(0, $availability[3]);
+        
+        $journey = $this->journeys->get($group['id']);
+        $this->assertNotNull($journey);
+        $this->assertSame(3, $journey->carId);
+        $this->assertSame(0, $this->cars->getAvailableSeats(3));
     }
 
     /**
@@ -119,7 +127,10 @@ class PostJourneyTest extends TestCase
         $response = $this->withHeaders($this->jsonHeaders())->postJson('/journey', $group);
 
         $response->assertOk();
-        $this->assertSame(3, $this->journeys->getCar($group['id']));
+        
+        $journey = $this->journeys->get($group['id']);
+        $this->assertNotNull($journey);
+        $this->assertSame(3, $journey->carId);
     }
 
     /**
@@ -137,8 +148,12 @@ class PostJourneyTest extends TestCase
         $response = $this->withHeaders($this->jsonHeaders())->postJson('/journey', $group);
 
         $response->assertOk();
-        $this->assertNull($this->journeys->getCar($group['id']));
-        $this->assertSame($group['people'], $this->groups->getQueue()[$group['id']] ?? null);
+        $this->assertNull($this->journeys->get($group['id']));
+        
+        $waitingQueue = $this->groups->getWaitingQueue();
+        $groupInQueue = array_filter($waitingQueue, fn($g) => $g->id === $group['id']);
+        $this->assertNotEmpty($groupInQueue);
+        $this->assertSame($group['people'], reset($groupInQueue)->people);
     }
 
     /**

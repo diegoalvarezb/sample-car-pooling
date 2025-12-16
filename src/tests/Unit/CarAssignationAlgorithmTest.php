@@ -2,16 +2,18 @@
 
 namespace Tests\Unit;
 
-use App\Services\CarService;
+use App\Domain\Car;
+use App\Repositories\Contracts\CarRepositoryInterface;
+use App\Repositories\Contracts\GroupRepositoryInterface;
+use App\Repositories\Contracts\JourneyRepositoryInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 class CarAssignationAlgorithmTest extends TestCase
 {
-    /**
-     * The car service instance.
-     */
-    private CarService $carService;
+    private CarRepositoryInterface $carRepository;
+    private GroupRepositoryInterface $groupRepository;
+    private JourneyRepositoryInterface $journeyRepository;
 
     /**
      * Set up the test environment.
@@ -20,17 +22,19 @@ class CarAssignationAlgorithmTest extends TestCase
     {
         parent::setUp();
 
-        $this->carService = app(CarService::class);
+        $this->carRepository = app(CarRepositoryInterface::class);
+        $this->groupRepository = app(GroupRepositoryInterface::class);
+        $this->journeyRepository = app(JourneyRepositoryInterface::class);
     }
 
     #[DataProvider('carTestCasesProvider')]
     public function test_car_assignation_algorithm_works_as_expected(array $cars, int $seats, ?int $expected): void
     {
-        $this->carService->load($cars);
+        $this->loadCars($cars);
 
-        $car = $this->carService->findCar($seats);
+        $car = $this->carRepository->findAvailableCar($seats);
 
-        $this->assertSame($expected, $car);
+        $this->assertSame($expected, $car?->id);
     }
 
     #[DataProvider('carAvailabilityTestCasesProvider')]
@@ -40,15 +44,34 @@ class CarAssignationAlgorithmTest extends TestCase
         int $seats,
         ?int $expected,
     ): void {
-        $this->carService->load($cars);
+        $this->loadCars($cars);
 
         foreach ($journeys as $journey) {
-            $this->carService->updateAvailableSeats($journey['car'], $journey['seats'] * -1);
+            $currentAvailable = $this->carRepository->getAvailableSeats($journey['car']);
+            $newAvailable = $currentAvailable - $journey['seats'];
+            $this->carRepository->updateAvailableSeats($journey['car'], $newAvailable);
         }
 
-        $car = $this->carService->findCar($seats);
+        $car = $this->carRepository->findAvailableCar($seats);
 
-        $this->assertSame($expected, $car);
+        $this->assertSame($expected, $car?->id);
+    }
+
+    /**
+     * Load cars into the repository.
+     */
+    private function loadCars(array $cars): void
+    {
+        $this->carRepository->flush();
+        $this->groupRepository->flush();
+        $this->journeyRepository->flush();
+
+        $carModels = array_map(
+            fn(array $carData) => Car::create($carData['id'], $carData['seats']),
+            $cars
+        );
+
+        $this->carRepository->replace($carModels);
     }
 
     /**

@@ -2,6 +2,7 @@
 
 namespace App\Repositories;
 
+use App\Domain\Journey;
 use App\Core\Storage\TableFactory;
 use App\Core\Storage\TableInterface;
 use App\Repositories\Contracts\JourneyRepositoryInterface;
@@ -17,30 +18,31 @@ class InMemoryJourneyRepository implements JourneyRepositoryInterface
     }
 
     /**
-     * Get the car associated to a group.
+     * Get a journey by group ID.
      */
-    public function getCar(int $groupId): ?int
+    public function get(int $groupId): ?Journey
     {
         $table = $this->getJourneysTable();
-        $journey = $table->get($groupId);
+        $journeyData = $table->get($groupId);
 
-        return $journey['car_id'] ?? null;
+        if ($journeyData === null) {
+            return null;
+        }
+
+        return Journey::fromArray($journeyData);
     }
 
     /**
-     * Save the car associated to a group.
+     * Save a journey.
      */
-    public function save(int $groupId, int $carId): void
+    public function save(Journey $journey): void
     {
         $table = $this->getJourneysTable();
-        $table->set($groupId, [
-            'group_id' => $groupId,
-            'car_id' => $carId,
-        ]);
+        $table->set($journey->groupId, $journey->toArray());
     }
 
     /**
-     * Remove the car associated to a group.
+     * Remove a journey by group ID.
      */
     public function remove(int $groupId): void
     {

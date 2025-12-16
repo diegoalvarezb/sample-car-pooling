@@ -35,7 +35,8 @@ class PostLocateTest extends TestCase
         $this->generateCars(0, [$car]);
         $this->generateGroups(0, [$group]);
 
-        $this->journeys->save($group['id'], $car['id']);
+        $journey = new \App\Domain\Journey($group['id'], $car['id']);
+        $this->journeys->save($journey);
 
         $response = $this->post('/locate', ['ID' => $group['id']], $this->formHeaders());
 
@@ -106,7 +107,9 @@ class PostLocateTest extends TestCase
 
         $this->generateCars(0, [$car]);
         $this->generateGroups(0, [$group]);
-        $this->journeys->save($group['id'], $car['id']);
+        
+        $journey = new \App\Domain\Journey($group['id'], $car['id']);
+        $this->journeys->save($journey);
 
         $response = $this->post('/locate', ['ID' => $group['id']], [
             'Accept' => $accept,

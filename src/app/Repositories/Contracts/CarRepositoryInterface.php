@@ -2,15 +2,19 @@
 
 namespace App\Repositories\Contracts;
 
+use App\Domain\Car;
+
 interface CarRepositoryInterface
 {
     /**
-     * Get the car info.
+     * Get a car by its ID.
      */
-    public function get(int $id): ?array;
+    public function get(int $id): ?Car;
 
     /**
      * Replace the list of cars.
+     *
+     * @param Car[] $cars
      */
     public function replace(array $cars): void;
 
@@ -20,12 +24,19 @@ interface CarRepositoryInterface
     public function flush(): void;
 
     /**
-     * Get the availability map.
+     * Find an available car that can accommodate the requested number of seats.
+     * Returns the car with the smallest capacity that fits the group.
      */
-    public function getAvailabilityMap(): array;
+    public function findAvailableCar(int $seats): ?Car;
 
     /**
-     * Update the availability map.
+     * Update a car's available seats.
+     * This method should handle concurrency and maintain data integrity.
      */
-    public function updateAvailabilityMap(array $map): void;
+    public function updateAvailableSeats(int $carId, int $seats): void;
+
+    /**
+     * Get a car's available seats count.
+     */
+    public function getAvailableSeats(int $carId): int;
 }

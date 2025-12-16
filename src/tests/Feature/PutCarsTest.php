@@ -52,10 +52,13 @@ class PutCarsTest extends TestCase
 
         $response->assertOk();
 
-        $availability = $this->cars->getAvailabilityMap();
-        $this->assertCount(count($cars), $availability);
-        $this->assertSame([2, 1, 3], array_keys($availability));
-        $this->assertSame([6, 4, 2], array_values($availability));
+        // Verify cars are stored correctly
+        $this->assertNotNull($this->cars->get(1));
+        $this->assertNotNull($this->cars->get(2));
+        $this->assertNotNull($this->cars->get(3));
+        $this->assertSame(4, $this->cars->get(1)->seats);
+        $this->assertSame(6, $this->cars->get(2)->seats);
+        $this->assertSame(2, $this->cars->get(3)->seats);
     }
 
     /**
@@ -69,7 +72,8 @@ class PutCarsTest extends TestCase
         $this->generateCars(0, [$car]);
         $this->generateGroups(0, [$group]);
 
-        $this->journeys->save($group['id'], $car['id']);
+        $journey = new \App\Domain\Journey($group['id'], $car['id']);
+        $this->journeys->save($journey);
 
         $response = $this->withHeaders($this->jsonHeaders())->putJson('/cars', [
             ['id' => 1, 'seats' => 3],
@@ -77,13 +81,13 @@ class PutCarsTest extends TestCase
 
         $response->assertOk();
 
-        $this->assertSame([], $this->groups->getQueue());
-        $this->assertNull($this->groups->getPeople($group['id']));
-        $this->assertNull($this->journeys->getCar($group['id']));
+        $this->assertSame([], $this->groups->getWaitingQueue());
+        $this->assertNull($this->groups->get($group['id']));
+        $this->assertNull($this->journeys->get($group['id']));
     }
 
     /**
-     * Test the put cars endpoint generates a sorted availability map.
+     * Test the put cars endpoint stores cars correctly and makes them searchable.
      */
     public function test_put_cars_endpoint_generates_a_sorted_availability_map(): void
     {
@@ -98,11 +102,12 @@ class PutCarsTest extends TestCase
 
         $response->assertOk();
 
-        $availability = array_values($this->cars->getAvailabilityMap());
-        $sorted = $availability;
-        rsort($sorted);
-
-        $this->assertSame($sorted, $availability);
+        // Verify cars are searchable by checking we can find appropriate cars
+        $this->assertNotNull($this->cars->findAvailableCar(1));
+        $this->assertNotNull($this->cars->findAvailableCar(3));
+        $this->assertNotNull($this->cars->findAvailableCar(4));
+        $this->assertNotNull($this->cars->findAvailableCar(5));
+        $this->assertNull($this->cars->findAvailableCar(6));
     }
 
     /**

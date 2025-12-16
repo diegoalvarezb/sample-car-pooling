@@ -50,8 +50,11 @@ class PostDropoffTest extends TestCase
         $response = $this->post('/dropoff', ['ID' => $group['id']], $this->formHeaders());
 
         $response->assertOk();
-        $this->assertNull($this->groups->getPeople($group['id']));
-        $this->assertArrayNotHasKey($group['id'], $this->groups->getQueue());
+        $this->assertNull($this->groups->get($group['id']));
+        
+        $waitingQueue = $this->groups->getWaitingQueue();
+        $groupIds = array_map(fn($g) => $g->id, $waitingQueue);
+        $this->assertNotContains($group['id'], $groupIds);
     }
 
     /**
@@ -63,17 +66,18 @@ class PostDropoffTest extends TestCase
         $group = ['id' => 90000005, 'people' => 2];
 
         $this->generateCars(0, [$car]);
-        $this->generateGroups(0, [$group]);
+        $this->generateGroups(0, [$group], false);
 
-        app(JourneyService::class)->request($group['id'], $group['people']);
+        $groupModel = new \App\Domain\Group($group['id'], $group['people']);
+        app(JourneyService::class)->request($groupModel);
 
-        $this->assertSame(2, $this->cars->getAvailabilityMap()[$car['id']]);
+        $this->assertSame(2, $this->cars->getAvailableSeats($car['id']));
 
         $response = $this->post('/dropoff', ['ID' => $group['id']], $this->formHeaders());
 
         $response->assertOk();
-        $this->assertNull($this->journeys->getCar($group['id']));
-        $this->assertSame(4, $this->cars->getAvailabilityMap()[$car['id']]);
+        $this->assertNull($this->journeys->get($group['id']));
+        $this->assertSame(4, $this->cars->getAvailableSeats($car['id']));
     }
 
     /**
@@ -98,18 +102,19 @@ class PostDropoffTest extends TestCase
             ['id' => 8, 'people' => 3],
         ]);
 
-        app(JourneyService::class)->request(1, 5);
-        app(JourneyService::class)->request(2, 2);
-        app(JourneyService::class)->request(3, 3);
+        $journeyService = app(JourneyService::class);
+        $journeyService->request(new \App\Domain\Group(1, 5));
+        $journeyService->request(new \App\Domain\Group(2, 2));
+        $journeyService->request(new \App\Domain\Group(3, 3));
 
         $response = $this->post('/dropoff', ['ID' => 3], $this->formHeaders());
 
         $response->assertOk();
 
-        $this->assertNull($this->journeys->getCar(3));
-        $this->assertNotNull($this->journeys->getCar(5));
-        $this->assertNotNull($this->journeys->getCar(6));
-        $this->assertNotNull($this->journeys->getCar(7));
+        $this->assertNull($this->journeys->get(3));
+        $this->assertNotNull($this->journeys->get(5));
+        $this->assertNotNull($this->journeys->get(6));
+        $this->assertNotNull($this->journeys->get(7));
     }
 
     /**

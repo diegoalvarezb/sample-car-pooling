@@ -155,6 +155,13 @@ return [
             'seats' => 'int',
             'available_seats' => 'int',
         ],
+        // Index for O(1) car lookups: stores ONE car per capacity level (0-6 seats)
+        // Key: available_seats (0-6), Value: first available car_id with that capacity
+        // Size: only 7 entries needed (0-6), but we set 10 for safety
+        'car_availability_index:10' => [
+            'car_id' => 'int',
+            'available_seats' => 'int',
+        ],
         'groups:1000000' => [
             'id' => 'int',
             'people' => 'int',
